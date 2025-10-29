@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChronoCare - Login / Sign Up</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      min-height: 100vh; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      padding: 20px;
+    }
+    .container { 
+      background: white; 
+      width: 100%; 
+      max-width: 400px; 
+      border-radius: 16px; 
+      overflow: hidden; 
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2); 
+    }
+    .form-box { padding: 40px 30px; text-align: center; }
+    .logo {
+      width: 70px; height: 70px; background: #007bff; border-radius: 50%; 
+      margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 32px; font-weight: bold;
+    }
+    h2 { margin-bottom: 8px; color: #333; }
+    p { margin-bottom: 25px; color: #666; font-size: 14px; }
+    input, select { 
+      width: 100%; padding: 12px; margin: 10px 0; 
+      border: 1.5px solid #ddd; border-radius: 8px; 
+      font-size: 15px; transition: 0.3s;
+    }
+    input:focus, select:focus { border-color: #007bff; outline: none; }
+    button { 
+      width: 100%; padding: 13px; background: #007bff; color: white; 
+      border: none; border-radius: 8px; cursor: pointer; font-size: 16px; 
+      margin-top: 15px; font-weight: bold;
+    }
+    button:hover { background: #0056b3; }
+    .toggle-link { margin-top: 20px; font-size: 14px; }
+    .toggle-link a { color: #007bff; text-decoration: none; font-weight: 600; }
+    .toggle-link a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+    .role-select { margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login Form -->
+    <div id="loginForm" class="form-box">
+      <div class="logo">C</div>
+      <h2>Welcome Back</h2>
+      <p>Sign in to your account</p>
+      <input type="email" placeholder="Email" id="loginEmail">
+      <input type="password" placeholder="Password" id="loginPassword">
+      <button onclick="login()">Login</button>
+      <div class="toggle-link">
+        Don't have an account? <a href="#" onclick="showSignup()">Sign Up</a>
+      </div>
+    </div>
+
+    <!-- Sign Up Form -->
+    <div id="signupForm" class="form-box hidden">
+      <div class="logo">C</div>
+      <h2>Create Account</h2>
+      <p>Join ChronoCare Team</p>
+      <input type="text" placeholder="Full Name" id="signupName">
+      <input type="email" placeholder="Email" id="signupEmail">
+      <input type="password" placeholder="Password" id="signupPassword">
+      <input type="password" placeholder="Confirm Password" id="confirmPassword">
+      <select class="role-select" id="role">
+        <option value="">Select Role</option>
+        <option value="frontdesk">Front Desk</option>
+        <option value="pharmacist">Pharmacist</option>
+        <option value="doctor">Doctor</option>
+      </select>
+      <button onclick="signup()">Sign Up</button>
+      <div class="toggle-link">
+        Already have an account? <a href="#" onclick="showLogin()">Login</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showSignup() {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('signupForm').classList.remove('hidden');
+    }
+
+    function showLogin() {
+      document.getElementById('signupForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+    }
+
+    function signup() {
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      const role = document.getElementById('role').value;
+
+      if (!name || !email || !password || !confirm || !role) {
+        alert('Please fill all fields');
+        return;
+      }
+      if (!email.includes('@')) {
+        alert('Enter a valid email');
+        return;
+      }
+      if (password !== confirm) {
+        alert('Passwords do not match');
+        return;
+      }
+      if (password.length < 6) {
+        alert('Password must be at least 6 characters');
+        return;
+      }
+
+      // Save user
+      const user = { name, email, role, password };
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('patients', '[]'); // Initialize
+      alert('Account created!\nWelcome, ' + name + ' (' + role + ')');
+      window.location.href = 'dashboard.html';
+    }
+
+    function login() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const savedUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+      if (!savedUser.email) {
+        alert('No account found. Please sign up first.');
+        return;
+      }
+      if (email === savedUser.email && password === savedUser.password) {
+        alert('Welcome back, ' + savedUser.name + '!');
+        window.location.href = 'dashboard.html';
+      } else {
+        alert('Wrong email or password');
+      }
+    }
+  </script>
+</body>
+</html>

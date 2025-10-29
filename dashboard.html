@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cambridge Health Medical Center</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; display: flex; }
+    .sidebar {
+      width: 260px; background: #2c3e50; color: white; height: 100vh; padding: 20px 0; position: fixed; overflow-y: auto;
+    }
+    .sidebar h2 { padding: 0 20px; font-size: 20px; margin-bottom: 10px; }
+    .clinic-name { padding: 0 20px; font-size: 14px; color: #bdc3c7; margin-bottom: 30px; }
+    .sidebar a {
+      display: block; padding: 12px 20px; color: #ecf0f1; text-decoration: none; font-size: 15px;
+      transition: 0.3s; border-left: 4px solid transparent;
+    }
+    .sidebar a:hover, .sidebar a.active { background: #34495e; border-left-color: #3498db; }
+    .main { margin-left: 260px; padding: 20px; width: calc(100% - 260px); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .user-info { text-align: right; }
+    .user-info small { display: block; color: #666; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    .card h3 { margin-bottom: 15px; color: #2c3e50; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; font-weight: 600; }
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .badge.due { background: #e74c3c; color: white; }
+    .badge.alert { background: #f39c12; color: white; }
+    .badge.ok { background: #27ae60; color: white; }
+    .search-box { margin-bottom: 15px; }
+    .search-box input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; color: #444; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 15px; }
+    button { background: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #2980b9; }
+    button.danger { background: #e74c3c; }
+    button.danger:hover { background: #c0392b; }
+    .med-item { display: flex; gap: 10px; margin-bottom: 8px; align-items: center; }
+    .logout { color: #e74c3c; cursor: pointer; font-size: 14px; }
+    .hidden { display: none; }
+    .drug-list { max-height: 300px; overflow-y: auto; margin-top: 10px; }
+    .drug-item { display: flex; justify-content: space-between; padding: 8px; background: #f8f9fa; margin: 5px 0; border-radius: 6px; }
+    .footer { text-align: center; margin-top: 40px; color: #555; font-size: 14px; padding: 20px; border-top: 1px solid #eee; }
+    @media (max-width: 992px) {
+      .sidebar { width: 80px; padding: 20px 0; text-align: center; }
+      .sidebar h2, .clinic-name, .sidebar a span { display: none; }
+      .main { margin-left: 80px; width: calc(100% - 80px); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>ChronoCare</h2>
+    <div class="clinic-name">Cambridge Health Medical Center</div>
+    <a href="#" class="active" onclick="showSection('due')"><span>Due Today</span></a>
+    <a href="#" onclick="showSection('alerts')"><span>7-Day Alerts</span></a>
+    <a href="#" onclick="showSection('schedule')"><span>Schedule Refill</span></a>
+    <a href="#" onclick="showSection('enroll')"><span>Enroll Patient</span></a>
+    <a href="#" onclick="showSection('drugs')"><span>Add Drugs</span></a>
+    <a href="#" class="logout" onclick="logout()" style="margin-top: auto; padding-top: 30px;"><span>Logout</span></a>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="header">
+      <h1>Chronic Care Dashboard</h1>
+      <div class="user-info">
+        <strong id="userName">Loading...</strong>
+        <small id="userRole"></small>
+      </div>
+    </div>
+
+    <!-- Due Today -->
+    <div id="due" class="section">
+      <div class="card">
+        <h3>Patients Due for Refill Today</h3>
+        <table id="dueTable">
+          <thead><tr><th>Patient</th><th>Medication</th><th>Dosage</th><th>Action</th></tr></thead>
+          <tbody id="dueList"><tr><td colspan="4" style="text-align:center;color:#888;">No patients due today</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 7-Day Alerts -->
+    <div id="alerts" class="section hidden">
+      <div class="card">
+        <h3>Refills in Next 7 Days</h3>
+        <table id="alertTable">
+          <thead><tr><th>Patient</th><th>Medication</th><th>Due In</th><th>Date</th></tr></thead>
+          <tbody id="alertList"><tr><td colspan="4" style="text-align:center;color:#888;">No upcoming refills</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Schedule Refill -->
+    <div id="schedule" class="section hidden">
+      <div class="card">
+        <h3>Search Patient to Schedule Refill</h3>
+        <div class="search-box">
+          <input type="text" id="searchPatient" placeholder="Search by name or email..." onkeyup="searchPatients()">
+        </div>
+        <div id="searchResults"></div>
+      </div>
+    </div>
+
+    <!-- Enroll Patient -->
+    <div id="enroll" class="section hidden">
+      <div class="card">
+        <h3>Enroll New Patient</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Name</label><input type="text" id="pName"></div>
+          <div class="form-group"><label>Date of Birth</label><input type="date" id="pDOB"></div>
+          <div class="form-group"><label>Sex</label><select id="pSex"><option value="">Select</option><option>MALE</option><option>FEMALE</option></select></div>
+          <div class="form-group"><label>Contact</label><input type="tel" id="pContact"></div>
+          <div class="form-group"><label>Next of Kin Contact</label><input type="tel" id="pKin"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="pEmail"></div>
+          <div class="form-group"><label>Insurer</label><input type="text" id="pInsurer" placeholder="Blue Cross"></div>
+          <div class="form-group"><label>Member Number</label><input type="text" id="pMemberNum" placeholder="BC123456"></div>
+          <div class="form-group"><label>Medical Condition</label>
+            <select id="pCondition">
+              <option value="">Select Condition</option>
+              <option>Diabetes Type 1</option><option>Diabetes Type 2</option><option>Hypertension</option>
+              <option>Heart Disease</option><option>Asthma</option><option>COPD</option>
+              <option>Thyroid Disorder</option><option>Arthritis</option><option>Epilepsy</option><option>HIV/AIDS</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Medications (Select & Add Dosage)</label>
+          <div id="medList">
+            <div class="med-item">
+              <select style="flex:1;" onchange="updateDosage(this)">
+                <option value="">Select Medication</option>
+              </select>
+              <input type="text" placeholder="Dosage (e.g. 500mg)" style="flex:1;" disabled>
+              <button type="button" onclick="this.parentElement.remove()" class="danger" style="padding:8px 12px;">Remove</button>
+            </div>
+          </div>
+          <button type="button" onclick="addMedication()" style="margin-top:10px;">+ Add Another</button>
+        </div>
+
+        <button onclick="enrollPatient()" style="width:100%; padding:12px; font-size:16px;">Enroll Patient</button>
+      </div>
+    </div>
+
+    <!-- Add Drugs -->
+    <div id="drugs" class="section hidden">
+      <div class="card">
+        <h3>Manage Drug List</h3>
+        <div class="form-group">
+          <input type="text" id="newDrug" placeholder="Enter drug name (e.g. Paracetamol)">
+          <button onclick="addDrug()" style="margin-top:10px;">Add Drug</button>
+        </div>
+        <div class="drug-list" id="drugList">
+          <p style="color:#888;text-align:center;">No drugs added yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p><strong>For more about this software contact:</strong><br>
+      Habib Rahim Muhamed | <a href="mailto:rahimplatnumz256@gmail.com">rahimplatnumz256@gmail.com</a> | +256703952344</p>
+    </div>
+  </div>
+
+  <script>
+    let patients = JSON.parse(localStorage.getItem('patients')) || [];
+    let drugs = JSON.parse(localStorage.getItem('drugs')) || ['Metformin', 'Insulin', 'Lisinopril', 'Amlodipine', 'Atorvastatin'];
+    let currentUser = JSON.parse(localStorage.getItem('user')) || {};
+
+    // Load user
+    document.getElementById('userName').textContent = currentUser.name || 'User';
+    document.getElementById('userRole').textContent = (currentUser.role || 'Staff').toUpperCase();
+
+    // UPDATE ALL DRUG DROPDOWNS
+    function populateDrugDropdowns() {
+      document.querySelectorAll('select').forEach(sel => {
+        if (sel.options[0]?.value === '') {
+          sel.innerHTML = '<option value="">Select Medication</option>';
+          drugs.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d; opt.textContent = d;
+            sel.appendChild(opt);
+          });
+        }
+      });
+    }
+
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      document.querySelector(`a[onclick="showSection('${id}')"]`).classList.add('active');
+      if (id === 'due') renderDueToday();
+      if (id === 'alerts') render7DayAlerts();
+      if (id === 'drugs') renderDrugList();
+      if (id === 'enroll') populateDrugDropdowns();
+    }
+
+    function renderDueToday() {
+      const today = new Date().toISOString().split('T')[0];
+      const list = document.getElementById('dueList');
+      const due = patients.flatMap(p => 
+        p.medications.filter(m => m.nextRefill === today).map(m => ({patient: p, med: m}))
+      );
+      list.innerHTML = due.length === 0 
+        ? '<tr><td colspan="4" style="text-align:center;color:#888;">No patients due today</td></tr>'
+        : due.map(d => `
+          <tr>
+            <td><strong>${d.patient.name}</strong></td>
+            <td>${d.med.name}</td>
+            <td>${d.med.dosage}</td>
+            <td><button onclick="markRefilled('${d.patient.email}', '${d.med.name}')" class="badge ok" style="padding:6px 10px;">Mark Done</button></td>
+          </tr>
+        `).join('');
+    }
+
+    function render7DayAlerts() {
+      const today = new Date();
+      const list = document.getElementById('alertList');
+      const alerts = [];
+      patients.forEach(p => {
+        p.medications.forEach(m => {
+          const due = new Date(m.nextRefill);
+          const diff = Math.ceil((due - today) / (1000*60*60*24));
+          if (diff >= 0 && diff <= 7) alerts.push({patient: p, med: m, diff});
+        });
+      });
+      list.innerHTML = alerts.length === 0 
+        ? '<tr><td colspan="4" style="text-align:center;color:#888;">No upcoming refills</td></tr>'
+        : alerts.sort((a,b) => a.diff - b.diff).map(a => `
+          <tr>
+            <td><strong>${a.patient.name}</strong></td>
+            <td>${a.med.name}</td>
+            <td><span class="badge alert">${a.diff === 0 ? 'Today' : 'In ' + a.diff + ' day' + (a.diff>1?'s':'')}</span></td>
+            <td>${a.med.nextRefill}</td>
+          </tr>
+        `).join('');
+    }
+
+    function searchPatients() {
+      const query = document.getElementById('searchPatient').value.toLowerCase();
+      const results = document.getElementById('searchResults');
+      const matches = patients.filter(p => 
+        p.name.toLowerCase().includes(query) || p.email.toLowerCase().includes(query)
+      );
+      results.innerHTML = matches.length === 0 
+        ? '<p style="color:#888;text-align:center;">No patient found</p>'
+        : matches.map(p => `
+          <div class="card" style="margin:10px 0;padding:15px;">
+            <strong>${p.name}</strong> (${p.email})<br>
+            <small>${p.condition} | Insurer: ${p.insurer || 'N/A'}</small><br>
+            <button onclick="window.location.href='schedule.html?email=${p.email}'">Schedule Refill</button>
+            <button onclick="window.location.href='edit.html?email=${p.email}'" style="margin-left:10px;background:#f39c12;">Edit</button>
+          </div>
+        `).join('');
+    }
+
+    function addMedication() {
+      const container = document.getElementById('medList');
+      const div = document.createElement('div');
+      div.className = 'med-item';
+      div.innerHTML = `
+        <select style="flex:1;" onchange="updateDosage(this)">
+          <option value="">Select Medication</option>
+          ${drugs.map(d => `<option>${d}</option>`).join('')}
+        </select>
+        <input type="text" placeholder="Dosage (e.g. 500mg)" style="flex:1;" disabled>
+        <button type="button" onclick="this.parentElement.remove()" class="danger" style="padding:8px 12px;">Remove</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function updateDosage(select) {
+      const input = select.parentElement.querySelector('input');
+      input.disabled = false;
+      input.focus();
+    }
+
+    function enrollPatient() {
+      const name = document.getElementById('pName').value.trim();
+      const dob = document.getElementById('pDOB').value;
+      const sex = document.getElementById('pSex').value;
+      const contact = document.getElementById('pContact').value;
+      const kin = document.getElementById('pKin').value;
+      const email = document.getElementById('pEmail').value;
+      const condition = document.getElementById('pCondition').value;
+      const insurer = document.getElementById('pInsurer').value.trim();
+      const memberNum = document.getElementById('pMemberNum').value.trim();
+
+      if (!name || !dob || !sex || !contact || !email || !condition) {
+        alert('Please fill all required fields');
+        return;
+      }
+
+      const meds = Array.from(document.querySelectorAll('.med-item')).map(item => {
+        const select = item.querySelector('select');
+        const dosage = item.querySelector('input').value.trim() || 'Standard';
+        return { name: select.value, dosage };
+      }).filter(m => m.name);
+
+      if (meds.length === 0) {
+        alert('Add at least one medication');
+        return;
+      }
+
+      patients.push({
+        name, dob, sex, contact, kin, email, condition, insurer, memberNum,
+        medications: meds.map(m => ({ ...m, nextRefill: '' }))
+      });
+      savePatients();
+      alert('Patient enrolled!');
+      document.querySelectorAll('#enroll input, #enroll select').forEach(el => el.value = '');
+      document.getElementById('medList').innerHTML = '<div class="med-item">...</div>';
+      addMedication();
+    }
+
+    function markRefilled(email, medName) {
+      const p = patients.find(p => p.email === email);
+      const m = p.medications.find(m => m.name === medName);
+      const days = prompt(`How many days supply?`, '30');
+      if (days) {
+        const next = new Date(m.nextRefill);
+        next.setDate(next.getDate() + parseInt(days));
+        m.nextRefill = next.toISOString().split('T')[0];
+        savePatients();
+        renderDueToday();
+      }
+    }
+
+    function addDrug() {
+      const name = document.getElementById('newDrug').value.trim();
+      if (name && !drugs.includes(name)) {
+        drugs.push(name);
+        localStorage.setItem('drugs', JSON.stringify(drugs));
+        document.getElementById('newDrug').value = '';
+        renderDrugList();
+        populateDrugDropdowns();
+        alert('Drug added: ' + name);
+      } else if (drugs.includes(name)) {
+        alert('Drug already exists');
+      }
+    }
+
+    function renderDrugList() {
+      const list = document.getElementById('drugList');
+      list.innerHTML = drugs.length === 0 
+        ? '<p style="color:#888;text-align:center;">No drugs added</p>'
+        : drugs.map(d => `
+          <div class="drug-item">
+            <span>${d}</span>
+            <button class="danger" onclick="removeDrug('${d}')">Remove</button>
+          </div>
+        `).join('');
+    }
+
+    function removeDrug(name) {
+      drugs = drugs.filter(d => d !== name);
+      localStorage.setItem('drugs', JSON.stringify(drugs));
+      renderDrugList();
+      populateDrugDropdowns();
+    }
+
+    function savePatients() {
+      localStorage.setItem('patients', JSON.stringify(patients));
+    }
+
+    function logout() {
+      if (confirm('Logout?')) window.location.href = 'index.html';
+    }
+
+    // Init
+    showSection('due');
+    addMedication();
+    populateDrugDropdowns();
+  </script>
+</body>
+</html>

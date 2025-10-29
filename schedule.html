@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule Refill - Cambridge Health Medical Center</title>
+  <style>
+    body { font-family: Arial; background: #f4f6f9; padding: 20px; }
+    .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-width: 600px; margin: auto; }
+    h2 { color: #2c3e50; margin-bottom: 20px; }
+    .info { background: #e8f4fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+    .med-item { display: flex; gap: 10px; margin: 10px 0; align-items: center; }
+    input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; flex: 1; }
+    button { background: #3498db; color: white; padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #2980b9; }
+    .back { background: #95a5a6; }
+    .footer { text-align: center; margin-top: 40px; color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Schedule Refill</h2>
+    <div class="info" id="patientInfo"></div>
+
+    <h3>Add Medications for Refill</h3>
+    <div id="medList">
+      <div class="med-item">
+        <select id="medSelect0">
+          <option value="">Select Medication</option>
+        </select>
+        <input type="text" placeholder="Dosage (e.g. 500mg)" id="dosage0">
+        <input type="date" id="date0">
+        <button type="button" class="back" onclick="this.parentElement.remove()">Remove</button>
+      </div>
+    </div>
+    <button onclick="addMedField()">+ Add Another</button>
+    <button onclick="saveRefill()" style="width:100%; margin-top:15px;">Save Refill Schedule</button>
+    <button onclick="history.back()" class="back" style="width:100%; margin-top:10px;">Back to Dashboard</button>
+  </div>
+
+  <div class="footer">
+    <p><strong>For more about this software contact:</strong><br>
+    Habib Rahim Muhamed | <a href="mailto:rahimplatnumz256@gmail.com">rahimplatnumz256@gmail.com</a> | +256703952344</p>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const email = urlParams.get('email');
+    const patients = JSON.parse(localStorage.getItem('patients')) || [];
+    const drugs = JSON.parse(localStorage.getItem('drugs')) || ['Metformin', 'Insulin', 'Lisinopril', 'Amlodipine', 'Atorvastatin'];
+    const patient = patients.find(p => p.email === email);
+
+    if (!patient) {
+      alert('Patient not found');
+      history.back();
+    }
+
+    // Fill patient info
+    document.getElementById('patientInfo').innerHTML = `
+      <strong>${patient.name}</strong><br>
+      ${patient.condition} | ${patient.sex} | ${patient.contact}<br>
+      Insurer: ${patient.insurer || 'N/A'} | Member: ${patient.memberNum || 'N/A'}
+    `;
+
+    // Fill ALL dropdowns with drugs
+    function populateDropdowns() {
+      document.querySelectorAll('select[id^="medSelect"]').forEach(sel => {
+        sel.innerHTML = '<option value="">Select Medication</option>';
+        drugs.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d; opt.textContent = d;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    let medCount = 1;
+    function addMedField() {
+      const div = document.createElement('div');
+      div.className = 'med-item';
+      div.innerHTML = `
+        <select id="medSelect${medCount}">
+          <option value="">Select Medication</option>
+        </select>
+        <input type="text" placeholder="Dosage" id="dosage${medCount}">
+        <input type="date" id="date${medCount}">
+        <button type="button" class="back" onclick="this.parentElement.remove()">Remove</button>
+      `;
+      document.getElementById('medList').appendChild(div);
+      populateDropdowns();
+      medCount++;
+    }
+
+    function saveRefill() {
+      const items = document.querySelectorAll('.med-item');
+      const refills = [];
+      let valid = true;
+
+      items.forEach((item, i) => {
+        const med = item.querySelector(`select`).value;
+        const dosage = item.querySelector(`input[type=text]`).value.trim();
+        const date = item.querySelector(`input[type=date]`).value;
+        if (med && date) {
+          refills.push({ name: med, dosage: dosage || 'Standard', nextRefill: date });
+        } else if (med || date) {
+          valid = false;
+        }
+      });
+
+      if (!valid || refills.length === 0) {
+        alert('Please complete all added medications');
+        return;
+      }
+
+      patient.medications = refills;
+      localStorage.setItem('patients', JSON.stringify(patients));
+      alert('Refill scheduled successfully!');
+      window.location.href = 'dashboard.html';
+    }
+
+    // Initialize
+    populateDropdowns();
+    addMedField();
+    document.querySelector('#medList .med-item').remove();
+  </script>
+</body>
+</html>
